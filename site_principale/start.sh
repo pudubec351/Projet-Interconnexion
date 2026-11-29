@@ -22,6 +22,7 @@ volumes() {
  	Serveur_web_*) echo "-v $PWD/configs/web/:/srv/web:ro";;  
  	ns1_*) echo "-v $PWD/configs/dns/named.conf.local:/etc/bind/named.conf.local:ro -v $PWD/configs/dns/db.sw1.as1:/etc/bind/db.sw1.as1:ro" ;; 
  	idap_*) echo "-v $PWD/configs/ldap/:/srv/ldap:ro" ;;
+ 	routeur_*) echo "-v $PWD/configs/parfeu/:/srv/parfeu:ro";;
     esac
 }
 

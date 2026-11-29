@@ -20,3 +20,5 @@ Authentification depuis une machine
        "ldap://10.1.40.3/uid=alice,ou=people,dc=sw1,dc=as1?cn"
 
  
+ Voir le parfeu
+ docker exec routeur_E1 iptables  -L

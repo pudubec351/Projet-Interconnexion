@@ -31,6 +31,8 @@ ip link set eth1.40 up
 #ip addr add  120.0.18.2/8 dev eth1
 #ip route add default via 120.0.18.1
 
+bash /srv/parfeu/parfeu.sh
+
 #Commande qui fait le lien entre le requête arrivant depuis les vlans et le serveur dhcp
 dhcrelay -4 -a -id eth1.10 -id eth1.20 -id eth1.30 -iu eth1.40 10.1.40.2
 
