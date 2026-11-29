@@ -1,0 +1,39 @@
+Projet-Interconnexion
+
+On met dans se fichier ce qui est fait et ce qui reste à faire pour chaque personne.
+
+-----
+Pour la première éval décembre
+
+But : Terminer la partie sans l'interconnexion
+
+À faire :
+
+Ugo et Alex : Terminent l'AS + l'acces particulier
+	      
+
+Louis : telephone (Machine dans la vlan)
+
+Vincent : Bien terminer le parfeu avec l'AS et le service SIP
+
+Louis : telephone (MAchine + serveur)  + Mettre en place le VPN entre l'acces salarié  et le routeur du site principal de l'entreprise.
+
+Laura et Marion : Créer un site secondaire entreprise + Créer un particulier secondaire + écrire le rapport sur la première partie
+
+----
+
+Pour la suite : 
+
+But : Réaliser l'interconnexion :
+
+À faire : 
+
+Connecter les AS au Routeur bordure
+
+Connecter les sites secondaire (entreprise et particulier) des autres AS
+
+Mettre en place l'accès VPN entre le site secondaire et le site principal
+
+Étape 11 ??
+
+Finir le rapport
