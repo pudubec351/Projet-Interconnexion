@@ -40,9 +40,16 @@ done
  pid() { docker inspect -f '{{.State.Pid}}' "$1"; } #Recupère le pid d'un équipement pour y accéder
 
 
+#cable() {
+#    sudo ip link add name "$2" netns "$(pid "$1")" type veth peer name "$4" netns "$(pid "$3")"
+#  }
+
+
+#permet le cabalge sous windows
 cable() {
-    sudo ip link add name "$2" netns "$(pid "$1")" type veth peer name "$4" netns "$(pid "$3")"
-  }
+    docker run --rm --privileged --pid=host alpine-base \
+        ip link add name "$2" netns "$(pid "$1")" type veth peer name "$4" netns "$(pid "$3")"
+}
 
 
 #Chaque ligne branche un câble entre la prise eth1 de l'équipement et une prise différente du switch.

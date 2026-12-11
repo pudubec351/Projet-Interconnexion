@@ -28,7 +28,7 @@ ip link set eth1.40 up
 
 #Partie connexion avec l'AS
 #ip link set eth2 up
-#ip addr add  120.0.18.2/8 dev eth1
+#ip addr add  120.0.18.2/30 dev eth2
 #ip route add default via 120.0.18.1
 
 bash /srv/parfeu/parfeu.sh

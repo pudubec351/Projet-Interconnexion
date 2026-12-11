@@ -39,10 +39,12 @@ iptables -A FORWARD -i eth1.20 -d 10.1.40.7 -p tcp --dport 80 -j ACCEPT
 
 #Autorise les VLANs 10 et 20 à consulter internet (accès vers l'AS)
 
-#iptables -A FORWARD -i eth1.10 -o eth2 -j ACCEPT
-#iptables -A FORWARD -i eth1.20 -o eth2 -j ACCEPT
+iptables -A FORWARD -i eth1.10 -o eth2 -j ACCEPT
+iptables -A FORWARD -i eth1.20 -o eth2 -j ACCEPT
 
 #Traduis les adresses privées vers la sorties
-#iptables -t nat -A POSTROUTING -s 10.1.10.0/24 -o eth2 -j MASQUERADE
-#iptables -t nat -A POSTROUTING -s 10.1.20.0/24 -o eth2 -j MASQUERADE
+iptables -t nat -A POSTROUTING -s 10.1.10.0/24 -o eth2 -j MASQUERADE
+iptables -t nat -A POSTROUTING -s 10.1.20.0/24 -o eth2 -j MASQUERADE
 
+#Permet de pinguer 120.0.18.2 depuis l'AS
+iptables -A INPUT -i eth2 -p icmp -j ACCEPT
