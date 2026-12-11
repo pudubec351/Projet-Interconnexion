@@ -1,0 +1,12 @@
+options {
+    directory "/var/cache/bind";
+    listen-on { any; };
+    listen-on-v6 { none; };
+
+    // récursif, mais seulement pour les clients de l'AS
+    recursion yes;
+    allow-recursion { 127.0.0.1; 120.0.16.0/20; };
+    allow-query { any; };
+
+    dnssec-validation no;
+};

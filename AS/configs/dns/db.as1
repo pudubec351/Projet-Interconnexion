@@ -1,0 +1,13 @@
+$TTL 3600
+@           IN  SOA ns1.as1. hostmaster.as1. (
+                    2026121101  ; numéro de série
+                    3600        ; refresh
+                    900         ; retry
+                    604800      ; expire
+                    3600 )      ; TTL négatif
+@           IN  NS  ns1.as1.
+ns1         IN  A   120.0.16.130
+r-coeur     IN  A   120.0.16.1
+r-acc-part  IN  A   120.0.16.2
+r-acc-ent   IN  A   120.0.16.3
+r-bordure   IN  A   120.0.16.4

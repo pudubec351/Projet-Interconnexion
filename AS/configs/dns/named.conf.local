@@ -1,0 +1,4 @@
+zone "as1" {
+    type master;
+    file "/etc/bind/db.as1";
+};
