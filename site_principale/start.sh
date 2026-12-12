@@ -11,6 +11,8 @@ image() {
         ns1_*)         echo alpine-dns ;;
         Serveur_web_*) echo alpine-web ;;
         idap_*)		echo alpine-ldap;;
+        pbx_*)         echo alpine-pbx ;;
+        TelephoneSIP_*|pc1_*) echo alpine-telephone ;;   # baresip : téléphone 101 et softphone 102
         *)             echo alpine-base ;;    # equipments pas encore faits
     esac
 }
@@ -22,10 +24,18 @@ volumes() {
  	Serveur_web_*) echo "-v $PWD/configs/web/:/srv/web:ro";;  
  	ns1_*) echo "-v $PWD/configs/dns/named.conf.local:/etc/bind/named.conf.local:ro -v $PWD/configs/dns/db.sw1.as1:/etc/bind/db.sw1.as1:ro" ;; 
  	idap_*) echo "-v $PWD/configs/ldap/:/srv/ldap:ro" ;;
+ 	pbx_*) echo "-v $PWD/configs/pbx/:/srv/pbx:ro" ;;
+ 	TelephoneSIP_*|pc1_*) echo "-v $PWD/configs/telephone/:/srv/telephone:ro" ;;
  	routeur_*) echo "-v $PWD/configs/parfeu/:/srv/parfeu:ro";;
     esac
 }
 
+
+# Vérifie que toutes les images existent avant de créer quoi que ce soit (sinon docker irait les chercher sur Internet)
+for f in machines/*.sh machines/serveurs/*.sh; do
+    img=$(image "$(basename "$f" .sh)")
+    docker image inspect "$img" >/dev/null 2>&1 || { echo "L'image $img n'existe pas : lance d'abord  bash ../images/build.sh"; exit 1; }
+done
 
 for f in machines/*.sh machines/serveurs/*.sh; do
     n=$(basename "$f" .sh)          # machines/pc1_E1.sh → pc1_E1

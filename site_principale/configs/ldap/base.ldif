@@ -1,4 +1,32 @@
-# Dossiers 
+# =====================================================================
+# Annuaire LDAP de l'entreprise 1 - base dc=sw1,dc=as1
+# (gestion des utilisateurs demandée par l'énoncé, partie III)
+#
+# La racine dc=sw1,dc=as1 et le compte cn=admin (mot de passe adminldap) sont créés
+# par l'image alpine-ldap (debconf, images/ldap/Dockerfile) : on ne les redéclare pas,
+# sinon ldapadd s'arrête sur "Already exists".
+#
+# Chargé par idap_E1.sh au démarrage :
+#   ldapadd -x -H ldap://localhost -D cn=admin,dc=sw1,dc=as1 -w adminldap -f /srv/ldap/base.ldif
+#
+# Arborescence :
+#   dc=sw1,dc=as1
+#   |-- cn=lecteur            compte de service (RADIUS, OpenVPN, nginx : recherche dans l'annuaire)
+#   |-- ou=people             les utilisateurs (uid=...)
+#   `-- ou=groups             les groupes : emploiees, admins, vpn
+#
+# Un parent doit exister avant ses enfants : l'ordre des entrées ci-dessous est obligatoire.
+# =====================================================================
+
+# ---------------------------------------------------------------- Compte de service
+dn: cn=lecteur,dc=sw1,dc=as1
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: lecteur
+description: Compte de service en lecture seule (RADIUS, OpenVPN, nginx)
+userPassword: lecteur2026
+
+# ---------------------------------------------------------------- Dossiers
 dn: ou=people,dc=sw1,dc=as1
 objectClass: organizationalUnit
 ou: people
@@ -7,13 +35,18 @@ dn: ou=groups,dc=sw1,dc=as1
 objectClass: organizationalUnit
 ou: groups
 
-# Utilisateurs
+# ---------------------------------------------------------------- Utilisateurs
+# inetOrgPerson exige cn et sn. Mots de passe en clair : choix de lab (démo avec lecture de
+# userPassword, EAP-TTLS/PAP et OpenVPN aux étapes 5 et 7). En production : {SSHA}.
+
 dn: uid=alex,ou=people,dc=sw1,dc=as1
 objectClass: inetOrgPerson
 uid: alex
 cn: Alex Endru
 sn: Endru
+givenName: Alex
 mail: alex@sw1.as1
+title: Réseau - AS et accès particulier
 userPassword: alex67
 
 dn: uid=bob,ou=people,dc=sw1,dc=as1
@@ -21,17 +54,98 @@ objectClass: inetOrgPerson
 uid: bob
 cn: Bob bricoleur
 sn: Bricoleur
+givenName: Bob
 mail: bob@sw1.as1
+title: Technicien
 userPassword: bob3000
 
-#  Groupes
+dn: uid=alice,ou=people,dc=sw1,dc=as1
+objectClass: inetOrgPerson
+uid: alice
+cn: Alice Admin
+sn: Admin
+givenName: Alice
+mail: alice@sw1.as1
+title: Administratrice système
+userPassword: alice2026
+
+dn: uid=ugo,ou=people,dc=sw1,dc=as1
+objectClass: inetOrgPerson
+uid: ugo
+cn: Ugo
+sn: Ugo
+givenName: Ugo
+mail: ugo@sw1.as1
+title: Réseau - AS et accès particulier
+userPassword: ugo2026
+
+dn: uid=vincent,ou=people,dc=sw1,dc=as1
+objectClass: inetOrgPerson
+uid: vincent
+cn: Vincent
+sn: Vincent
+givenName: Vincent
+mail: vincent@sw1.as1
+title: Sécurité - pare-feu et tests
+userPassword: vincent2026
+
+dn: uid=louis,ou=people,dc=sw1,dc=as1
+objectClass: inetOrgPerson
+uid: louis
+cn: Louis
+sn: Louis
+givenName: Louis
+mail: louis@sw1.as1
+title: Téléphonie et VPN
+userPassword: louis2026
+
+dn: uid=laura,ou=people,dc=sw1,dc=as1
+objectClass: inetOrgPerson
+uid: laura
+cn: Laura
+sn: Laura
+givenName: Laura
+mail: laura@sw1.as1
+title: Site secondaire et rapport
+userPassword: laura2026
+
+dn: uid=marion,ou=people,dc=sw1,dc=as1
+objectClass: inetOrgPerson
+uid: marion
+cn: Marion
+sn: Marion
+givenName: Marion
+mail: marion@sw1.as1
+title: Site secondaire et rapport
+userPassword: marion2026
+
+# ---------------------------------------------------------------- Groupes
+# groupOfNames exige au moins un attribut member.
+# emploiees : tous les salariés (accès à l'intranet)
+# admins    : administrateurs (accès complet)
+# vpn       : salariés autorisés à se connecter à distance (étape 7, accès du particulier)
+
 dn: cn=emploiees,ou=groups,dc=sw1,dc=as1
 objectClass: groupOfNames
 cn: emploiees
 member: uid=alex,ou=people,dc=sw1,dc=as1
 member: uid=bob,ou=people,dc=sw1,dc=as1
+member: uid=alice,ou=people,dc=sw1,dc=as1
+member: uid=ugo,ou=people,dc=sw1,dc=as1
+member: uid=vincent,ou=people,dc=sw1,dc=as1
+member: uid=louis,ou=people,dc=sw1,dc=as1
+member: uid=laura,ou=people,dc=sw1,dc=as1
+member: uid=marion,ou=people,dc=sw1,dc=as1
 
 dn: cn=admins,ou=groups,dc=sw1,dc=as1
 objectClass: groupOfNames
 cn: admins
 member: uid=alice,ou=people,dc=sw1,dc=as1
+member: uid=alex,ou=people,dc=sw1,dc=as1
+
+dn: cn=vpn,ou=groups,dc=sw1,dc=as1
+objectClass: groupOfNames
+cn: vpn
+member: uid=alex,ou=people,dc=sw1,dc=as1
+member: uid=alice,ou=people,dc=sw1,dc=as1
+member: uid=louis,ou=people,dc=sw1,dc=as1

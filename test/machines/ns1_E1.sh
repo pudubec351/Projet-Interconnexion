@@ -8,3 +8,4 @@ processus ns1_E1 named
 
 verifie_sortie "résout ns1.sw1.as1 -> 10.1.40.4" "^10\.1\.40\.4$" sur ns1_E1 dig +short @127.0.0.1 ns1.sw1.as1
 verifie_sortie "résout www.sw1.as1 -> 10.1.40.7" "^10\.1\.40\.7$" sur ns1_E1 dig +short @127.0.0.1 www.sw1.as1
+verifie_sortie "résout pbx.sw1.as1 -> 10.1.40.5" "^10\.1\.40\.5$" sur ns1_E1 dig +short @127.0.0.1 pbx.sw1.as1

@@ -16,7 +16,7 @@ JOURNAL="$ICI/start.log"
 source "$ICI/lib.sh"
 
 # Ordre des tests : de la couche basse (switch) vers les clients
-ORDRE="Switch_E1 routeur_E1 dhcp_E1 ns1_E1 idap_E1 Serveur_web_E1 pc1_E1 TelephoneSIP_E1"
+ORDRE="Switch_E1 routeur_E1 dhcp_E1 ns1_E1 idap_E1 Serveur_web_E1 pbx_E1 pc1_E1 TelephoneSIP_E1"
 MACHINES=${*:-$ORDRE}
 
 arreter() {

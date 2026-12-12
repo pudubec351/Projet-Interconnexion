@@ -1,0 +1,3 @@
+# Compte SIP du softphone du PC : poste 102 enregistré auprès du PBX (10.1.40.5)
+# answermode=auto : le poste décroche tout seul (personne pour décrocher dans un conteneur)
+"Softphone PC" <sip:102@10.1.40.5>;auth_pass=voip102;regint=60;answermode=auto;audio_codecs=pcmu,pcma

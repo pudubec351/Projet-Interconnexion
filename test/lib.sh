@@ -68,3 +68,47 @@ processus() {
 adresse() {
     verifie_sortie "$2 porte l'adresse $3" "$3" sur "$1" ip -4 -br addr show "$2"
 }
+
+# Attendu : la commande finit par réussir dans le délai donné (démons qui mettent un peu de temps :
+# enregistrement SIP, appel qui s'établit...). On réessaie toutes les 0,5 s.
+#   attendre secondes "description" commande...
+attendre() {
+    local delai=$1 desc=$2 i; shift 2
+    for i in $(seq 1 $((delai * 2))); do
+        if "$@" >/dev/null 2>&1; then ok "$desc"; return 0; fi
+        sleep 0.5
+    done
+    echec "$desc (pas obtenu en ${delai} s)"
+    return 1
+}
+
+# ---------------------------------------------------------------- Téléphonie (étape 6)
+
+# Nombre de canaux "Up" dans le PBX : 2 par appel établi (un côté par poste)
+canaux_up() { docker exec pbx_E1 asterisk -rx "core show channels concise" 2>/dev/null | grep -c '!Up!'; }
+
+# Réussit s'il y a au moins N canaux "Up" dans le PBX
+#   canaux_up_au_moins N
+canaux_up_au_moins() { [ "$(canaux_up)" -ge "$1" ]; }
+
+# Réussit s'il n'y a plus aucun canal dans le PBX (tous les appels sont terminés)
+aucun_canal() { [ "$(docker exec pbx_E1 asterisk -rx "core show channels concise" 2>/dev/null | grep -c .)" -eq 0 ]; }
+
+# Réussit si le PBX a un canal en cours dans l'application donnée (ex : Echo, Milliwatt)
+#   canal_application Echo
+canal_application() { docker exec pbx_E1 asterisk -rx "core show channels concise" 2>/dev/null | grep -q "!$1!"; }
+
+# Réussit si 5 paquets de voix (RTP) venant du PBX arrivent jusqu'à ce poste (vus sur son interface eth1)
+#   voix_recue machine
+voix_recue() {
+    [ "$(docker exec "$1" timeout 5 tcpdump -ni eth1 -c 5 'src host 10.1.40.5 and udp and not port 5060' 2>&1 | grep -c ' IP ')" -ge 5 ]
+}
+
+# Attendu : la voix (RTP) vue par le PBX porte le marquage DSCP EF (46, soit 0xb8 dans l'octet ToS d'IP).
+# Le filtre BPF "ip[1] & 0xfc = 0xb8" ne garde que les paquets EF : on en attend 10 sur 10 captés.
+#   voix_ef "filtre tcpdump de la source" "description"
+voix_ef() {
+    local n
+    n=$(docker exec pbx_E1 timeout 5 tcpdump -ni eth1 -c 10 "$1 and udp and not port 5060 and ip[1] & 0xfc = 0xb8" 2>&1 | grep -c ' IP ')
+    if [ "$n" -ge 10 ]; then ok "$2"; else echec "$2 ($n paquets EF vus, 10 attendus)"; fi
+}

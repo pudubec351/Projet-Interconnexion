@@ -22,3 +22,40 @@ Authentification depuis une machine
  
  Voir le parfeu
  docker exec routeur_E1 iptables  -L
+
+
+=== Téléphonie (étape 6) : standard Asterisk pbx_E1 + téléphone 101 + softphone 102 ===
+
+Les deux postes sont-ils enregistrés auprès du PBX ?
+  docker exec pbx_E1 asterisk -rx "pjsip show endpoints"
+  docker exec pbx_E1 asterisk -rx "pjsip show contacts"
+  docker exec TelephoneSIP_E1 tel etat
+  docker exec pc1_E1 tel etat
+
+Appel 101 -> 102 (téléphone du VLAN 30 vers le softphone du VLAN 20, voix via le PBX du VLAN 40) :
+  docker exec TelephoneSIP_E1 tel appeler 102
+  docker exec pbx_E1 asterisk -rx "core show channels"          (2 canaux Up = appel établi)
+  docker exec pbx_E1 asterisk -rx "pjsip show channelstats"     (paquets RTP émis/reçus, pertes, gigue)
+  docker exec TelephoneSIP_E1 tel raccrocher
+
+Appel dans l'autre sens, puis test d'écho (le PBX renvoie la voix reçue) :
+  docker exec pc1_E1 tel appeler 101
+  docker exec pc1_E1 tel raccrocher
+  docker exec pc1_E1 tel appeler 600
+  docker exec pc1_E1 tel raccrocher
+
+Voir la voix marquée DSCP EF (46 = tos 0xb8), pendant un appel :
+  docker exec pbx_E1 tcpdump -nvi eth1 -c 5 "udp and not port 5060 and ip[1] & 0xfc = 0xb8"
+
+Voir la signalisation SIP (INVITE, 200 OK, ACK, BYE) en direct, pendant un appel :
+  docker exec pbx_E1 tcpdump -nAi eth1 udp port 5060
+
+Console Asterisk (taper "pjsip set logger on" pour afficher chaque message SIP, "exit" pour sortir) :
+  docker exec -it pbx_E1 asterisk -rvvv
+
+Capture d'un appel pour Wireshark (Téléphonie > Appels VoIP) : crée le fichier test/appel_voip.pcap
+  bash test/capture_voip.sh
+
+Règles VoIP du pare-feu (UDP 5060 et RTP 10000-20000 entre les VLAN 20/30 et le PBX) :
+  docker exec routeur_E1 iptables -S FORWARD | grep 10.1.40.5
+

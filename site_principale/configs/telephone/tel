@@ -1,0 +1,60 @@
+#!/bin/bash
+# tel : pilote le poste SIP (baresip) de ce conteneur, via son interface de contrôle TCP locale.
+#
+#   tel appeler <numéro>      compose un numéro                       ex : tel appeler 102
+#   tel raccrocher            raccroche l'appel en cours
+#   tel decrocher             décroche un appel entrant (inutile ici : les postes décrochent seuls)
+#   tel etat                  enregistrement auprès du PBX + appels en cours
+#   tel attendre [secondes]   attend l'enregistrement auprès du PBX (10 s par défaut)
+#   tel enregistre            code retour 0 si le poste est enregistré
+#   tel en-appel              code retour 0 si un appel est en cours
+
+export LC_ALL=C              # 1 caractère = 1 octet : indispensable pour lire les "netstrings"
+PORT=4444
+
+# Envoie une commande à baresip et affiche le texte de sa réponse.
+# Protocole ctrl_tcp : "<longueur>:<json>," dans les deux sens (des évènements peuvent s'intercaler).
+commande() {
+    local cmd=$1 params=${2:-} json len rep
+    { exec 3<>"/dev/tcp/127.0.0.1/$PORT"; } 2>/dev/null || { echo "tel : baresip ne répond pas (est-il démarré ?)" >&2; return 1; }
+    json=$(printf '{"command":"%s","params":"%s","token":"tel"}' "$cmd" "$params")
+    printf '%d:%s,' "${#json}" "$json" >&3
+    while IFS= read -r -d ':' -t 3 len <&3; do
+        IFS= read -r -N "$len" -t 3 rep <&3 || break
+        IFS= read -r -N 1 -t 3 _ <&3
+        case $rep in
+            *'"token":"tel"'*)
+                exec 3>&-
+                case $rep in *'"ok":true'*) ;; *) echo "tel : commande '$cmd' refusée par baresip" >&2; printf '%s\n' "$rep" >&2; return 1;; esac
+                rep=${rep#*\"data\":\"}
+                rep=${rep%\",\"token\":\"tel\"\}}
+                # enlève les couleurs (\u001B[33m), remet les retours à la ligne et les guillemets
+                printf '%s' "$rep" | sed -e 's/\\u001[bB]\[[0-9;]*m//g' -e 's/\x1b\[[0-9;]*m//g' -e 's/\\"/"/g' -e 's/\\n/\n/g'
+                return 0;;
+        esac
+    done
+    exec 3>&-
+    echo "tel : pas de réponse de baresip" >&2
+    return 1
+}
+
+enregistre() { commande reginfo 2>/dev/null | grep -Eq '(^|[[:space:]])OK([[:space:]]|$)'; }
+en_appel()   { commande listcalls 2>/dev/null | grep -Eq 'Active calls \([1-9]'; }
+
+case ${1:-} in
+    appeler)
+        [ -n "${2:-}" ] || { echo "usage : tel appeler <numéro>" >&2; exit 2; }
+        commande dial "$2" >/dev/null && echo "appel de $2 lancé" ;;
+    raccrocher) commande hangup >/dev/null && echo "raccroché" ;;
+    decrocher)  commande accept >/dev/null && echo "décroché" ;;
+    etat)       commande reginfo; commande listcalls ;;
+    enregistre) enregistre ;;
+    en-appel)   en_appel ;;
+    attendre)
+        for _ in $(seq 1 $(( ${2:-10} * 2 ))); do
+            enregistre && { echo "poste enregistré"; exit 0; }
+            sleep 0.5
+        done
+        echo "poste non enregistré" >&2; exit 1 ;;
+    *)  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

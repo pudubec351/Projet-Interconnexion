@@ -1,0 +1,42 @@
+# Configuration de baresip (client SIP) pour un poste téléphonique sans carte son.
+# Copiée dans /root/.baresip/config par demarrer.sh
+
+poll_method             epoll
+call_local_timeout      120
+call_max_calls          4
+
+# --- SIP : port d'écoute fixe 5060 (le pare-feu autorise UDP 5060 entre le PBX et les postes)
+sip_listen              0.0.0.0:5060
+
+# --- Voix (RTP) : mêmes ports que dans rtp.conf du PBX, marquage DSCP EF (184 = 46 << 2)
+rtp_ports               10000-20000
+rtp_tos                 184
+
+# --- Pas de carte son dans un conteneur :
+#     la voix émise est une tonalité de 440 Hz (module ausine, qui ne sait faire que du 48 kHz stéréo),
+#     la voix reçue est envoyée dans un "pont audio" (module aubridge) qui l'avale.
+audio_source            ausine,440
+audio_player            aubridge,sortie
+audio_alert             aubridge,sonnerie
+ausrc_srate             48000
+auplay_srate            48000
+ausrc_channels          2
+auplay_channels         2
+
+# --- DNS de l'entreprise (donné aussi par le DHCP)
+dns_server              10.1.40.4:53
+
+# --- Modules : codecs G.711, sources audio, comptes, commandes, contrôle par TCP
+# Le dossier des modules dépend de la distribution : demarrer.sh remplace cette ligne par le bon chemin.
+module_path             /usr/lib/baresip/modules
+module                  g711.so
+module                  ausine.so
+module                  aubridge.so
+module_tmp              uuid.so
+module_tmp              account.so
+module_app              menu.so
+module_app              debug_cmd.so
+module_app              ctrl_tcp.so
+
+# Interface de contrôle : uniquement depuis le conteneur lui-même (commande "tel")
+ctrl_tcp_listen         127.0.0.1:4444

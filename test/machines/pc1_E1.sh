@@ -15,3 +15,27 @@ verifie_sortie "site web http://www.sw1.as1" "Ent1" sur pc1_E1 curl -s -m 3 http
 
 # Flux bloqués (DROP du pare-feu)
 tcp_bloque pc1_E1 10.1.40.3 389 "LDAP (389) bloqué depuis le VLAN 20"
+
+# ---------------------------------------------------------------- Étape 6 : téléphonie (softphone 102)
+verifie "ping du PBX 10.1.40.5 à travers le routeur" sur pc1_E1 ping -c1 -W2 10.1.40.5
+verifie_sortie "le PBX a un nom : pbx.sw1.as1" "^10\.1\.40\.5$" sur pc1_E1 dig +short pbx.sw1.as1
+tcp_bloque pc1_E1 10.1.40.5 5060 "SIP en TCP (5060) bloqué : seul l'UDP est autorisé vers le PBX"
+processus pc1_E1 baresip
+attendre 20 "le poste 102 est enregistré auprès du PBX (REGISTER / 200 OK)" sur pc1_E1 tel enregistre
+
+# Appel 102 -> 101 (sens inverse : c'est le PBX qui lance l'INVITE vers le téléphone du VLAN 30)
+sur pc1_E1 tel appeler 101 >/dev/null 2>&1
+attendre 10 "appel 102 -> 101 établi (2 canaux Up dans le PBX)" canaux_up_au_moins 2
+sleep 1
+verifie "la voix arrive jusqu'au softphone 102" voix_recue pc1_E1
+verifie "la voix arrive jusqu'au téléphone 101" voix_recue TelephoneSIP_E1
+sur pc1_E1 tel raccrocher >/dev/null 2>&1
+attendre 10 "appel terminé : plus aucun canal dans le PBX" aucun_canal
+
+# Test d'écho (poste 600) : le PBX renvoie la voix reçue, preuve d'un aller-retour complet avec un seul poste
+sur pc1_E1 tel appeler 600 >/dev/null 2>&1
+attendre 10 "appel 102 -> 600 (écho) : le PBX a décroché" canal_application Echo
+sleep 1
+verifie "la voix renvoyée par le PBX revient jusqu'au softphone 102" voix_recue pc1_E1
+sur pc1_E1 tel raccrocher >/dev/null 2>&1
+attendre 10 "écho terminé : plus aucun canal dans le PBX" aucun_canal
